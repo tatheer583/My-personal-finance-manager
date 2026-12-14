@@ -73,7 +73,17 @@ export function BudgetsPage() {
           title="Overall monthly limit"
           description="A single ceiling across every expense category."
           action={
-            <Badge tone={overall.over ? 'negative' : overall.percent > 80 ? 'warning' : 'positive'}>
+            <Badge
+              tone={
+                settings.monthlyBudget <= 0
+                  ? 'neutral'
+                  : overall.over
+                    ? 'negative'
+                    : overall.percent > 80
+                      ? 'warning'
+                      : 'positive'
+              }
+            >
               {settings.monthlyBudget <= 0
                 ? 'Not set'
                 : overall.over
@@ -96,7 +106,9 @@ export function BudgetsPage() {
                 value={settings.monthlyBudget || ''}
                 onChange={(event) => {
                   const value = Number(event.target.value);
-                  updateSettings({ monthlyBudget: Number.isFinite(value) ? value : 0 });
+                  updateSettings({
+                    monthlyBudget: Number.isFinite(value) && value >= 0 ? value : 0,
+                  });
                 }}
               />
             )}
@@ -113,7 +125,9 @@ export function BudgetsPage() {
                 value={settings.dailyLimit || ''}
                 onChange={(event) => {
                   const value = Number(event.target.value);
-                  updateSettings({ dailyLimit: Number.isFinite(value) ? value : 0 });
+                  updateSettings({
+                    dailyLimit: Number.isFinite(value) && value >= 0 ? value : 0,
+                  });
                 }}
               />
             )}
@@ -243,7 +257,9 @@ export function BudgetsPage() {
               value={settings.savingsGoal || ''}
               onChange={(event) => {
                 const value = Number(event.target.value);
-                updateSettings({ savingsGoal: Number.isFinite(value) ? value : 0 });
+                updateSettings({
+                  savingsGoal: Number.isFinite(value) && value >= 0 ? value : 0,
+                });
               }}
             />
           )}

@@ -3,12 +3,23 @@
  * symbols match the user's locale instead of being hard-coded.
  */
 
+/** Rounds a monetary amount to two decimal places and normalises `-0` to `0`. */
+export function roundMoney(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  const rounded = Math.round((value + Math.sign(value) * Number.EPSILON) * 100) / 100;
+  return Object.is(rounded, -0) || rounded === 0 ? 0 : rounded;
+}
+
 export function formatCurrency(
   value: number,
   currency = 'PKR',
   locale = 'en-PK',
   options: Intl.NumberFormatOptions = {},
 ): string {
+  const maxDigits = options.maximumFractionDigits ?? 2;
+  const threshold = 0.5 * 10 ** -maxDigits;
+  const safeValue =
+    !Number.isFinite(value) || Math.abs(value) < threshold || Object.is(value, -0) ? 0 : value;
   try {
     return new Intl.NumberFormat(locale, {
       style: 'currency',
@@ -18,10 +29,10 @@ export function formatCurrency(
       minimumFractionDigits: 0,
       maximumFractionDigits: 2,
       ...options,
-    }).format(value);
+    }).format(safeValue);
   } catch {
     // Unknown currency code — fall back to a plain number with the code.
-    return `${currency} ${new Intl.NumberFormat(locale).format(value)}`;
+    return `${currency} ${new Intl.NumberFormat(locale).format(safeValue)}`;
   }
 }
 
@@ -120,6 +131,19 @@ export function addMonths(monthKey: string, offset: number): string {
   if (!y || !m) return monthKey;
   const date = new Date(y, m - 1 + offset, 1);
   return todayISO(date).slice(0, 7);
+}
+
+/** Number of calendar days in a `YYYY-MM` month (handles leap years). */
+export function daysInMonth(monthKey: string): number {
+  const [y, m] = monthKey.split('-').map(Number);
+  if (!y || !m || m < 1 || m > 12) return 30;
+  return new Date(y, m, 0).getDate();
+}
+
+/** Last valid calendar day of a `YYYY-MM` month in `YYYY-MM-DD` form. */
+export function monthEndISO(monthKey: string): string {
+  const days = daysInMonth(monthKey);
+  return `${monthKey}-${String(days).padStart(2, '0')}`;
 }
 
 /** Human label for a `YYYY-MM` month key, e.g. `Oct 2026`. */

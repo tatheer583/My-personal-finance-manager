@@ -10,11 +10,13 @@ import {
   Target,
   Wallet,
 } from 'lucide-react';
+import { MonthlyPlanner } from '@/components/dashboard/MonthlyPlanner';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { TrendChart } from '@/components/charts/TrendChart';
 import { CategoryDonut } from '@/components/charts/CategoryDonut';
 import { Badge, Card, CardHeader, ColorDot, EmptyState, ProgressBar } from '@/components/ui/Card';
-import { cn } from '@/lib/cn';import { useFinance } from '@/context/financeContext';
+import { cn } from '@/lib/cn';
+import { useFinance } from '@/context/financeContext';
 import {
   budgetStatuses,
   categoryBreakdown,
@@ -30,7 +32,7 @@ const RANGES: { key: RangeKey; label: string; months: number }[] = [
   { key: '3m', label: '3M', months: 3 },
   { key: '6m', label: '6M', months: 6 },
   { key: '12m', label: '12M', months: 12 },
-  { key: 'all', label: 'All', months: 120 },
+  { key: 'all', label: '10Y', months: 120 },
 ];
 
 export function DashboardPage() {
@@ -73,15 +75,13 @@ export function DashboardPage() {
     [budgets, transactions, categories],
   );
 
-  const monthLabels = series.map((point) => point.label);
-
   return (
     <div className="space-y-5 pb-4">
       {/* Header */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <header className="overview-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-fg">Dashboard</h1>
-          <p className="mt-1 text-sm text-muted">
+          <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
+          <p className="mt-1 text-sm text-white/80">
             {transactions.length === 0
               ? 'Start by recording your first transaction.'
               : `Tracking ${transactions.length} transaction${transactions.length === 1 ? '' : 's'}.`}
@@ -89,40 +89,19 @@ export function DashboardPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div
-            className="inline-flex rounded-lg border border-border bg-surface-2 p-0.5"
-            role="group"
-            aria-label="Chart range"
-          >
-            {RANGES.map((option) => (
-              <button
-                key={option.key}
-                type="button"
-                onClick={() => setRange(option.key)}
-                className={cn(
-                  'rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
-                  range === option.key
-                    ? 'bg-accent text-accent-fg shadow-sm'
-                    : 'text-muted hover:text-fg',
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
 
           <Link
             to="/transactions/new"
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-3.5 text-sm font-medium text-accent-fg shadow-sm shadow-accent/20 transition-colors hover:bg-accent-hover"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-white px-3.5 text-sm font-semibold text-[#153d30] shadow-sm transition-colors hover:bg-[#edf2ec] focus-visible:outline-white dark:bg-accent dark:text-accent-fg dark:shadow-accent/20 dark:hover:bg-accent-hover"
           >
             <Plus className="size-4" aria-hidden="true" />
-            Add
+            Add transaction
           </Link>
         </div>
       </header>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="balance-grid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Current balance"
           value={formatCurrency(summary.balance, currency, locale)}
@@ -156,6 +135,8 @@ export function DashboardPage() {
           }
         />
       </div>
+
+      <MonthlyPlanner />
 
       {/* Overall budget */}
       {settings.monthlyBudget > 0 ? (
@@ -191,10 +172,31 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <CardHeader
+            className="flex-wrap"
             title="Income vs. expenses"
-            description={`Monthly totals over the last ${Math.min(months, 12)} months`}
+            description={`Monthly totals over the last ${months} months`}
             action={
-              <span className="hidden text-xs text-subtle sm:block">{monthLabels[0]}</span>
+              <div
+                className="inline-flex rounded-lg border border-border bg-surface-2 p-0.5"
+                role="group"
+                aria-label="Chart range"
+              >
+                {RANGES.map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    aria-pressed={range === option.key} onClick={() => setRange(option.key)}
+                    className={cn(
+                      'rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
+                      range === option.key
+                        ? 'bg-accent text-accent-fg shadow-sm'
+                        : 'text-muted hover:text-fg',
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
             }
           />
           {transactions.length === 0 ? (

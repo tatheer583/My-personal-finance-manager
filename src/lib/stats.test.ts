@@ -4,6 +4,7 @@ import {
   budgetStatuses,
   categoryBreakdown,
   monthlySeries,
+  overallBudgetStatus,
   summarize,
 } from './stats';
 import type { Category, Transaction } from '@/types';
@@ -105,6 +106,33 @@ describe('budgetStatuses', () => {
     expect(statuses[0].spent).toBe(1500);
     expect(statuses[0].over).toBe(true);
     expect(statuses[0].remaining).toBe(-500);
+  });
+
+  it('does not flag exact decimal totals as over budget', () => {
+    const decimalTxs = [
+      transaction({ id: 'd1', type: 'expense', amount: 1000.1, date: '2026-03-01' }),
+      transaction({ id: 'd2', type: 'expense', amount: 0.2, date: '2026-03-02' }),
+    ];
+    const [status] = budgetStatuses(
+      [{ id: 'b1', categoryId: 'food', amount: 1000.3 }],
+      decimalTxs,
+      categories,
+      '2026-03',
+    );
+    expect(status.spent).toBe(1000.3);
+    expect(status.remaining).toBe(0);
+    expect(status.over).toBe(false);
+
+    const overall = overallBudgetStatus(1000.3, decimalTxs, '2026-03');
+    expect(overall.spent).toBe(1000.3);
+    expect(overall.remaining).toBe(0);
+    expect(overall.over).toBe(false);
+  });
+
+  it('never marks overall budget as over when no monthly budget is set', () => {
+    const overall = overallBudgetStatus(0, transactions, '2026-03');
+    expect(overall.spent).toBe(4000);
+    expect(overall.over).toBe(false);
   });
 });
 

@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   addMonths,
   currentMonthKey,
+  daysInMonth,
   formatCompact,
   formatCompactCurrency,
+  formatCurrency,
   isDayInRange,
+  monthEndISO,
   percentOf,
+  roundMoney,
   todayISO,
 } from './format';
 
@@ -56,5 +60,27 @@ describe('todayISO / currentMonthKey', () => {
     const lateEvening = new Date(2026, 2, 31, 23, 30);
     expect(todayISO(lateEvening)).toBe('2026-03-31');
     expect(currentMonthKey(lateEvening)).toBe('2026-03');
+  });
+});
+
+describe('roundMoney / formatCurrency', () => {
+  it('eliminates IEEE 754 drift and negative zero', () => {
+    expect(roundMoney(1000.3 - 1000.1 - 0.2)).toBe(0);
+    expect(Object.is(roundMoney(-0), -0)).toBe(false);
+    expect(roundMoney(1.005)).toBe(1.01);
+    expect(formatCurrency(-0, 'PKR', 'en-PK')).not.toContain('-');
+    expect(formatCurrency(-0.001, 'PKR', 'en-PK')).not.toContain('-');
+  });
+});
+
+describe('daysInMonth / monthEndISO', () => {
+  it('returns exact month lengths including leap years', () => {
+    expect(daysInMonth('2026-02')).toBe(28);
+    expect(daysInMonth('2028-02')).toBe(29);
+    expect(daysInMonth('2026-04')).toBe(30);
+    expect(daysInMonth('2026-12')).toBe(31);
+    expect(monthEndISO('2026-02')).toBe('2026-02-28');
+    expect(monthEndISO('2028-02')).toBe('2028-02-29');
+    expect(monthEndISO('2026-04')).toBe('2026-04-30');
   });
 });

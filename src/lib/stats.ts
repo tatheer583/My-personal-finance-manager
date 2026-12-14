@@ -1,5 +1,12 @@
 import type { Budget, Category, Transaction } from '@/types';
-import { addMonths, currentMonthKey, isDayInRange, percentOf, todayISO } from './format';
+import {
+  addMonths,
+  currentMonthKey,
+  isDayInRange,
+  percentOf,
+  roundMoney,
+  todayISO,
+} from './format';
 
 /**
  * Pure analytics helpers.
@@ -84,19 +91,23 @@ export function summarize(
     }
   }
 
+  const totalIncome = roundMoney(income);
+  const totalExpense = roundMoney(expense);
+  const balance = roundMoney(totalIncome - totalExpense);
+
   const days = options.from && options.to
     ? Math.max(1, Math.round((Date.parse(options.to) - Date.parse(options.from)) / 86_400_000) + 1)
     : 1;
 
   return {
-    income,
-    expense,
-    balance: income - expense,
+    income: totalIncome,
+    expense: totalExpense,
+    balance,
     // Can be negative when spending exceeds income — clamping to zero would
     // hide an overspend.
-    savingsRate: income > 0 ? ((income - expense) / income) * 100 : 0,
+    savingsRate: totalIncome > 0 ? (balance / totalIncome) * 100 : 0,
     transactionCount: scoped.length,
-    averageDailySpend: days > 0 ? expense / days : 0,
+    averageDailySpend: days > 0 ? totalExpense / days : 0,
     largestExpense,
     largestIncome,
     days,
@@ -220,14 +231,15 @@ export function budgetStatuses(
 
   return budgets
     .map((budget) => {
-      const spent = spentByCategory.get(budget.categoryId) ?? 0;
+      const spent = roundMoney(spentByCategory.get(budget.categoryId) ?? 0);
+      const remaining = roundMoney(budget.amount - spent);
       return {
         budget,
         category: categoryMap.get(budget.categoryId) ?? null,
         spent,
-        remaining: budget.amount - spent,
+        remaining,
         percent: percentOf(spent, budget.amount),
-        over: spent > budget.amount,
+        over: budget.amount > 0 && remaining < 0,
       };
     })
     .sort((a, b) => b.percent - a.percent);
@@ -241,15 +253,18 @@ export function overallBudgetStatus(
   transactions: Transaction[],
   monthKey: string = currentMonthKey(),
 ): { spent: number; remaining: number; percent: number; over: boolean } {
-  const spent = transactions
-    .filter((t) => t.type === 'expense' && t.date.slice(0, 7) === monthKey)
-    .reduce((sum, t) => sum + t.amount, 0);
+  const spent = roundMoney(
+    transactions
+      .filter((t) => t.type === 'expense' && t.date.slice(0, 7) === monthKey)
+      .reduce((sum, t) => sum + t.amount, 0),
+  );
+  const remaining = roundMoney(monthlyBudget - spent);
 
   return {
     spent,
-    remaining: monthlyBudget - spent,
+    remaining,
     percent: percentOf(spent, monthlyBudget),
-    over: spent > monthlyBudget,
+    over: monthlyBudget > 0 && remaining < 0,
   };
 }
 
